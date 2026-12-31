@@ -184,7 +184,7 @@ type
       const ContentType: string; Transfer: Boolean; const RequestTimeout: TEVNullableDouble;
       const Extra: TEVHeaders = nil): TJSONObject;
     function BuildError(const Response: TEVTransportResponse; const Body: RawByteString): EEmailValidationError;
-    function QuotesKey(const Text: string): Boolean;
+    function QuotesRequest(const Text: string): Boolean;
     function WithoutKey(const Headers: TEVHeaders): TEVHeaders;
   public
     constructor Create(const ApiKey: string); overload;
@@ -798,12 +798,14 @@ begin
   SetLength(Result, Len);
 end;
 
-{ Whether a text holds 12 characters of the key in a row, or a shorter key as a whole: a proxy in front of the API can
-  repeat the request, and with it the key. }
-function TEmailValidationClient.QuotesKey(const Text: string): Boolean;
+{ Whether a text holds 12 characters of the key in a row, a shorter key as a whole, or an address (@, or the %40 a URL
+  has for it): a proxy in front of the API can repeat the request, and an error's text ends in logs. }
+function TEmailValidationClient.QuotesRequest(const Text: string): Boolean;
 var
   I, Run: Integer;
 begin
+  if (Pos('@', Text) > 0) or (Pos('%40', Text) > 0) then
+    Exit(True);
   Run := Min(12, Length(FApiKey));
   for I := 1 to Length(FApiKey) - Run + 1 do
     if Pos(Copy(FApiKey, I, Run), Text) > 0 then
@@ -811,18 +813,18 @@ begin
   Result := False;
 end;
 
-{ The headers that do not quote the key: a request id goes into errors. }
+{ The headers that quote neither the key nor an address: a request id goes into errors. }
 function TEmailValidationClient.WithoutKey(const Headers: TEVHeaders): TEVHeaders;
 var
   H: TEVHeader;
 begin
   Result := nil;
   for H in Headers do
-    if not QuotesKey(H.Value) then
+    if not QuotesRequest(H.Value) then
       Result := Result + [H];
 end;
 
-{ A message or request id that quotes the key is left out. }
+{ A message or request id that quotes the key or an address is left out. }
 function TEmailValidationClient.BuildError(const Response: TEVTransportResponse;
   const Body: RawByteString): EEmailValidationError;
 var
@@ -855,11 +857,11 @@ begin
           Code := Item.AsString;
           Msg := Code;
           Item := TJSONObject(Err).Find('message');
-          if (Item <> nil) and (Item.JSONType = jtString) and not QuotesKey(Item.AsString) then
+          if (Item <> nil) and (Item.JSONType = jtString) and not QuotesRequest(Item.AsString) then
             Msg := Item.AsString;
         end;
         Item := TJSONObject(Err).Find('request_id');
-        if (Item <> nil) and (Item.JSONType = jtString) and not QuotesKey(Item.AsString) then
+        if (Item <> nil) and (Item.JSONType = jtString) and not QuotesRequest(Item.AsString) then
           RequestId := Item.AsString;
       end;
     end;

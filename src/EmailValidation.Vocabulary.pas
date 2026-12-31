@@ -8,7 +8,7 @@ unit EmailValidation.Vocabulary;
 interface
 
 const
-  SDK_VERSION = '1.0.0';
+  SDK_VERSION = '1.0.1';
   DEFAULT_BASE_URL = 'https://api.email-validation.org';
   { EU data residency: the same API, validated and stored in the EU. }
   EU_BASE_URL = 'https://api-eu.email-validation.org';

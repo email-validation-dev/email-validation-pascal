@@ -13,7 +13,7 @@ Documentation: https://email-validation.org/docs/
 Get the release and add its folder `src` to the compiler's unit path:
 
 ```sh
-git clone --depth 1 --branch v1.0.0 https://github.com/email-validation-dev/email-validation-pascal.git
+git clone --depth 1 --branch v1.0.1 https://github.com/email-validation-dev/email-validation-pascal.git
 fpc -Fuemail-validation-pascal/src app.pas
 ```
 
